@@ -82,17 +82,19 @@ not silently scored as wrong.
 - **Working-directory bug:** MiniRAG opens `<working_dir>/minirag.log` before
   creating the directory; the runner creates it first.
 - **Query budget:** paper text says top-k retrieval is 5 documents; the
-  official code's `QueryParam.top_k` default is 60. A 10-question pilot with
+  official code's `QueryParam.top_k` default is 60. An initial 10-question pilot with
   the default 60 took ~535 s and produced a mean `mini` latency of ~192 s per
   question, dominated by very large contexts. The final evaluation therefore
   uses `top_k=5` (the paper's stated setting) for all three modes. The
   top_k=60 pilot is kept separately as a sensitivity/engineering observation.
-- **Top-k pilot finding:** on the same first 10 Multi questions, a single
-  Qwen-Plus judge pass gave MiniRAG accuracy **60% at top_k=60** vs **10% at
-  top_k=5** (top_k=60 vs top_k=5: Naive 40% vs 30%, Light 50% vs 50%). This
-  small pilot is not a full-dataset estimate, but it shows that the paper text
-  vs. official-default ambiguity is material. We report the full evaluation at
-  top_k=5 and flag top_k=60 as a required follow-up / ablation.
+- **Top-k pilot finding:** on the same first 20 Multi questions, three
+  Qwen-Plus judge repeats gave MiniRAG accuracy **58.33 ± 2.89% at top_k=60**
+  vs **20.00 ± 0.00% at top_k=5**; at top_k=60 vs 5, Naive was 46.67% vs 28.33%
+  and Light was 56.67% vs 66.67%. This pilot is not a full-dataset estimate,
+  but it shows that the paper text vs. official-default ambiguity is material.
+  A full top_k=60 run was infeasible (~314 s per 10 questions for all modes,
+  estimated >5 hours for 637 questions). We report the full evaluation at
+  top_k=5 and flag top_k=60 as the main follow-up.
 - **Local CPU optimization:** `path2chunk` repeatedly re-splits the same long
   entity descriptions and source-id strings. Caching
   `split_string_by_multi_markers` results and replacing Counter addition with

@@ -147,26 +147,22 @@ def main() -> None:
     for path in sorted((OUT / "analysis").glob("*.csv")):
         shutil.copy2(path, RES / "error_cases" / path.name)
 
-    # Top-k pilot: 10 Multi questions, one judge pass.
-    topk60_summary = load_json(find_one(OUT / "judgments_topk60_pilot", "*.summary.json"))
-    shutil.copy2(find_one(OUT / "judgments_topk60_pilot", "*.jsonl"), RES / "topk_pilot" / "topk60_judgments.jsonl")
-    (RES / "topk_pilot" / "topk60_summary.json").write_text(json.dumps(topk60_summary, indent=2), encoding="utf-8")
-    pilot_j = load_jsonl(find_one(OUT / "judgments_pilot", "*.jsonl"))
-    pilot_first10 = {}
-    for mode in MODES:
-        vals = [
-            r["scores"][mode]
-            for r in pilot_j
-            if r.get("scores") and int(r["question_id"]) < 10
-        ]
-        n = len(vals)
-        pilot_first10[mode] = {
-            "n": n,
-            "accuracy_pct": pct(sum(v == 1 for v in vals), n),
-            "error_rate_pct": pct(sum(v == -1 for v in vals), n),
-            "abstain_pct": pct(sum(v == 0 for v in vals), n),
-        }
-    (RES / "topk_pilot" / "topk5_first10.json").write_text(json.dumps(pilot_first10, indent=2), encoding="utf-8")
+    # Top-k pilot: first 20 Multi questions, three judge repeats at each setting.
+    topk60_summary = load_json(find_one(OUT / "judgments_topk60_20", "*.summary.json"))
+    topk5_summary = load_json(find_one(OUT / "judgments_topk5_20", "*.summary.json"))
+    for label, folder in (("topk60_20", "judgments_topk60_20"), ("topk5_20", "judgments_topk5_20")):
+        shutil.copy2(
+            find_one(OUT / folder, "*.jsonl"),
+            RES / "topk_pilot" / f"{label}_judgments.jsonl",
+        )
+        (RES / "topk_pilot" / f"{label}_summary.json").write_text(
+            json.dumps(load_json(find_one(OUT / folder, "*.summary.json")), indent=2),
+            encoding="utf-8",
+        )
+    for stale in ("topk5_first10.json", "topk60_judgments.jsonl", "topk60_summary.json"):
+        p = RES / "topk_pilot" / stale
+        if p.exists():
+            p.unlink()
 
     # Usage totals.
     def usage_total(path: Path) -> dict:
@@ -232,17 +228,19 @@ def main() -> None:
             )
     lines += [
         "",
-        "## top_k pilot (first 10 Multi questions, 1 judge pass; sensitive to small n)",
+        "## top_k pilot (first 20 Multi questions, 3 judge repeats)",
         "",
-        "| Method | top_k=60 acc / err | top_k=5 acc / err |",
+        "| Method | top_k=60 acc / err (mean ± std) | top_k=5 acc / err (mean ± std) |",
         "|---|---:|---:|",
     ]
     for mode in MODES:
         a = topk60_summary["overall"][mode]
-        b = pilot_first10[mode]
+        b = topk5_summary["overall"][mode]
         lines.append(
-            f"| {mode} | {a['accuracy_mean']:.0f}% / {a['error_rate_mean']:.0f}% | "
-            f"{b['accuracy_pct']:.0f}% / {b['error_rate_pct']:.0f}% |"
+            f"| {mode} | {a['accuracy_mean']:.2f} ± {a['accuracy_std']:.2f}% / "
+            f"{a['error_rate_mean']:.2f} ± {a['error_rate_std']:.2f}% | "
+            f"{b['accuracy_mean']:.2f} ± {b['accuracy_std']:.2f}% / "
+            f"{b['error_rate_mean']:.2f} ± {b['error_rate_std']:.2f}% |"
         )
     lines += [
         "",

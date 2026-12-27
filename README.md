@@ -6,7 +6,7 @@ An independent, reproducible evaluation of [MiniRAG](https://github.com/HKUDS/Mi
 
 ## TL;DR (中文)
 
-在 LiHuaWorld 的 637 道题上，以 Qwen3.5-Flash（关闭思考）和 top-k=5 复现 MiniRAG 流程：MiniRAG 准确率 **47.57%±0.31**、错误率 **26.22%±0.63**；同设定下仓库自带的 Naive 和 LightRAG-style 基线为 59.03% 和 64.10%。MiniRAG 在“信息不足”题上最稳（92.31%），但在多跳题上只有 22.22%。另外发现论文正文 top-k=5 与官方代码默认 top-k=60 不一致：10 题 pilot 中 MiniRAG 从 10% 升到 60%。详见 [REPORT.md](REPORT.md)。
+在 LiHuaWorld 的 637 道题上，以 Qwen3.5-Flash（关闭思考）和 top-k=5 复现 MiniRAG 流程：MiniRAG 准确率 **47.57%±0.31**、错误率 **26.22%±0.63**；同设定下仓库自带的 Naive 和 LightRAG-style 基线为 59.03% 和 64.10%。MiniRAG 在“信息不足”题上最稳（92.31%），但在多跳题上只有 22.22%。另外发现论文正文 top-k=5 与官方代码默认 top-k=60 不一致：20 道 Multi 题、3 轮 judge 中，MiniRAG 准确率从 20.00% 升到 58.33%。详见 [REPORT.md](REPORT.md)。
 
 ## Results at a glance
 
@@ -28,17 +28,17 @@ Full LiHuaWorld evaluation: 637/637 questions, 3 randomized-order judge repeats,
 
 MiniRAG is the most conservative system: it recognizes unanswerable questions best, but loses coverage on answerable questions—especially multi-hop ones. See [results/RESULTS.md](results/RESULTS.md) for the full tables, majority-vote robustness, latency, usage, and per-question error CSVs.
 
-### top_k pilot (10 Multi questions, one judge pass)
+### top_k pilot (20 Multi questions, 3 judge repeats)
 
-The paper text states top-k=5 documents; the official code's `QueryParam.top_k` default is 60. On the same first 10 Multi questions:
+The paper text states top-k=5 documents; the official code's `QueryParam.top_k` default is 60. On the same first 20 Multi questions (accuracy / error, mean ± std over 3 judge repeats):
 
 | Method | top_k=60 acc / err | top_k=5 acc / err |
 |---|---:|---:|
-| MiniRAG | 60% / 40% | 10% / 70% |
-| Naive | 40% / 60% | 30% / 70% |
-| Light | 50% / 50% | 50% / 50% |
+| MiniRAG | 58.33 ± 2.89% / 38.33 ± 2.89% | 20.00 ± 0.00% / 60.00 ± 5.00% |
+| Naive | 46.67 ± 2.89% / 51.67 ± 2.89% | 28.33 ± 2.89% / 63.33 ± 5.77% |
+| Light | 56.67 ± 7.64% / 33.33 ± 5.77% | 66.67 ± 10.41% / 28.33 ± 15.28% |
 
-This is a small pilot, not a full-dataset estimate, but it identifies a material reproduction variable.
+This is a 20-question pilot, not a full-dataset estimate, but it identifies a material reproduction variable: at `top_k=60` MiniRAG becomes competitive with Light on these Multi questions, while at `top_k=5` it drops sharply. A full `top_k=60` run was not executed: the measured cost was ~314 s per 10 questions (three modes), suggesting >5 hours for all 637 questions.
 
 ## What is in this repository
 
@@ -110,7 +110,7 @@ The fixture documents and QA are under `tests/fixtures/`. The mock outputs are s
 - Not a strict replication: model, judge, GPU/API serving, and embedding runtime differ from the paper.
 - LiHuaWorld only; the paper's BM25/RAPTOR/HippoRAGv2/GraphRAG baselines and the MultiHop-RAG dataset were not evaluated.
 - `naive` and `light` are the repository's built-in dense and LightRAG-style paths, not the paper's exact baseline implementations.
-- Query stage uses the paper text's `top_k=5`; the official code default is 60. The full top_k=60 comparison is future work.
+- Query stage uses the paper text's `top_k=5`; the official code default is 60. The 20-question top_k=60 pilot suggests this choice matters; a full top_k=60 comparison was infeasible in the available time (estimated >5 hours).
 - The judge reports variance across judge repeats on fixed generations, not across generation seeds.
 
 ## Citation and credit

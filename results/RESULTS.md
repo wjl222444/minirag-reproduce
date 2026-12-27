@@ -31,17 +31,17 @@ baseline is not the repository's built-in `light` query path.
 | Null | 65 | naive | 77.95% | 20.00% | 2.05% |
 | Null | 65 | light | 67.69% | 29.74% | 2.56% |
 
-## top_k pilot (first 10 Multi questions, 1 judge pass; sensitive to small n)
+## top_k pilot (first 20 Multi questions, 3 judge repeats)
 
-| Method | top_k=60 acc / err | top_k=5 acc / err |
+| Method | top_k=60 acc / err (mean ± std) | top_k=5 acc / err (mean ± std) |
 |---|---:|---:|
-| mini | 60% / 40% | 10% / 70% |
-| naive | 40% / 60% | 30% / 70% |
-| light | 50% / 50% | 50% / 50% |
+| mini | 58.33 ± 2.89% / 38.33 ± 2.89% | 20.00 ± 0.00% / 60.00 ± 5.00% |
+| naive | 46.67 ± 2.89% / 51.67 ± 2.89% | 28.33 ± 2.89% / 63.33 ± 5.77% |
+| light | 56.67 ± 7.64% / 33.33 ± 5.77% | 66.67 ± 10.41% / 28.33 ± 15.28% |
 
 ## Efficiency
 
-- Index: 1032 API calls, 3,750,578 tokens, 28.28 MB storage; graph 2,433 nodes / 5,023 edges.
+- Index: 1032 API calls, 3,750,578 tokens, 28.30 MB storage; graph 2,433 nodes / 5,023 edges.
 - Query: 3192 API calls, 11,677,677 tokens (includes a small aborted top_k=5 pilot).
 - Judge: 1911 API calls, 2,003,103 tokens.
 - Query latencies (concurrency 8): mini: mean 12.4s, p95 21.9s; naive: mean 3.2s, p95 4.9s; light: mean 5.0s, p95 7.1s.

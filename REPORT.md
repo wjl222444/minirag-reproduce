@@ -16,9 +16,9 @@ model. In the same adapted setup the repository's built-in baselines are
 stronger overall: dense `naive` 59.03% accuracy and `light` 64.10%. The
 question-type breakdown shows where MiniRAG actually helps: it is best at
 `Null` questions (92.31% accuracy, i.e. correct abstention) but weakest on
-multi-hop questions (22.22% vs 61.11% for `light`). A 10-question pilot on
-the same Multi questions shows that the official default `top_k=60` raises
-MiniRAG accuracy from 10% to 60%, identifying a material spec-vs-code
+multi-hop questions (22.22% vs 61.11% for `light`). A 20-question, three-repeat
+pilot on Multi questions shows that the official default `top_k=60` raises
+MiniRAG accuracy from 20.00% to 58.33%, identifying a material spec-vs-code
 ambiguity.
 
 **Main lesson:** the exact target-model replication was blocked by model
@@ -111,18 +111,21 @@ questions, MiniRAG-only correct on 57, Light-only on 164, and both wrong on 62.
 
 The paper text says top-k retrieval is 5 documents; the official code's
 `QueryParam.top_k` defaults to 60 and the official query script uses that
-default. We ran the same first 10 Multi questions at both settings (one judge
-pass):
+default. We ran the same first 20 Multi questions at both settings with three
+randomized-order judge repeats:
 
 | Method | top_k=60 accuracy / error | top_k=5 accuracy / error |
 |---|---:|---:|
-| MiniRAG | 60% / 40% | 10% / 70% |
-| Naive | 40% / 60% | 30% / 70% |
-| Light | 50% / 50% | 50% / 50% |
+| MiniRAG | 58.33 ± 2.89% / 38.33 ± 2.89% | 20.00 ± 0.00% / 60.00 ± 5.00% |
+| Naive | 46.67 ± 2.89% / 51.67 ± 2.89% | 28.33 ± 2.89% / 63.33 ± 5.77% |
+| Light | 56.67 ± 7.64% / 33.33 ± 5.77% | 66.67 ± 10.41% / 28.33 ± 15.28% |
 
-This is a 10-question pilot with one judge pass, so it is not a precise
-estimate; still, the direction is large enough to flag `top_k` as a critical
-reproduction variable. A full top_k=60 evaluation is future work.
+This is a 20-question pilot, not a precise full-dataset estimate; still, the
+direction is large enough to flag `top_k` as a critical reproduction variable.
+At top_k=60 MiniRAG is roughly tied with Light (within one std), whereas at
+top_k=5 it drops sharply. A full top_k=60 run was not executed: measured cost
+was ~314 s per 10 questions for all three modes, suggesting >5 hours for 637
+questions.
 
 ### 3.4 Cost and runtime
 
@@ -186,8 +189,9 @@ source of the aggregate numbers.
   baselines, and the paper's GraphRAG were not evaluated.
 - **Parameter ambiguity:** full evaluation uses top_k=5 per paper text;
   official code defaults to 60. Pilot suggests this matters a lot.
-- **Small pilot:** the top_k=60 comparison covers 10 questions with one judge
-  pass and should not be generalized without a full run.
+- **Small pilot:** the top_k=60 comparison covers 20 Multi questions with three
+  judge repeats and should not be generalized without a full run. A full
+  top_k=60 run was infeasible in the available time (~314 s per 10 questions).
 - **Judge variance:** the reported std is across judge repeats on fixed
   generations, not across generation seeds. Judge labels are LLM-produced, not
   human-verified at scale.
@@ -221,7 +225,7 @@ records the protocol decisions and deviations.
 - **MiniRAG（ACL 2026）适配复现与评测｜独立项目｜2026.12**
   - 复现 MiniRAG 的异构图索引与拓扑增强检索，完成 LiHuaWorld（442 篇文档、637 题）全量索引与 `mini / naive / light` 三模式评测；3 轮 LLM judge，637/637 有效。
   - 在 `top_k=5`、Qwen3.5-Flash 设置下，MiniRAG 准确率 47.57%±0.31、错误率 26.22%±0.63；分题型发现其 Null 题准确率 92.31%（最佳）但 Multi 仅 22.22%，定位多跳检索与时间证据覆盖瓶颈。
-  - 识别论文正文 `top-k=5` 与官方代码默认 `top_k=60` 的口径差异；10 题 pilot 显示该参数使 MiniRAG 准确率从 60% 降至 10%，并修复官方逐文件索引重复抽取、索引/问答模型不一致等问题。
+  - 识别论文正文 `top-k=5` 与官方代码默认 `top_k=60` 的口径差异；20 道 Multi 题、3 轮 judge 的 pilot 显示该参数使 MiniRAG 准确率从 58.33% 降至 20.00%，并修复官方逐文件索引重复抽取、索引/问答模型不一致等问题。
   - 优化路径检索中的重复字符串切分与计数逻辑，单题处理从 19.7s 降至 6.3s；搭建统一评测、3 轮 judge、错误分析与离线 mock 测试，代码、数据与报告开源。
 
 **English version**
@@ -234,9 +238,10 @@ records the protocol decisions and deviations.
   unanswerable Null questions (92.31%) but weak on multi-hop questions
   (22.22%), pointing to temporal-evidence coverage as the bottleneck.
 - Flagged a material spec-vs-code mismatch: the paper states top-k=5 while the
-  official code defaults to 60; a 10-question pilot moved MiniRAG accuracy from
-  10% to 60%. Also fixed upstream issues (per-file re-extraction, mismatched
-  indexing/QA models) and cut single-query latency from 19.7 s to 6.3 s.
+  official code defaults to 60; a 20-question pilot moved MiniRAG accuracy from
+  20.00% to 58.33%. Also fixed upstream issues (per-file re-extraction,
+  mismatched indexing/QA models) and cut single-query latency from 19.7 s to
+  6.3 s.
 
 > Only use the first two bullets in a resume if you can explain the model
 > substitution and the negative relative result in an interview. The exact
