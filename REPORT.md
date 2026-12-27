@@ -102,6 +102,8 @@ overall abstention) and the best at recognizing unanswerable questions, while
 questions. On Multi questions, MiniRAG abstains 26.26% of the time and is
 wrong 51.52% of the time; `light` answers 96.46% of them with 61.11% accuracy.
 
+![Accuracy by question type](results/figures/accuracy_by_type.png)
+
 Majority-vote robustness across the three judge repeats gives the same order:
 MiniRAG 47.41% accuracy / 25.12% error / 26.84% abstain; Light 64.21% / 28.26%
 / 7.38%. Pairwise (majority), MiniRAG and Light are both correct on 245
@@ -126,6 +128,8 @@ At top_k=60 MiniRAG is roughly tied with Light (within one std), whereas at
 top_k=5 it drops sharply. A full top_k=60 run was not executed: measured cost
 was ~314 s per 10 questions for all three modes, suggesting >5 hours for 637
 questions.
+
+![top_k pilot](results/figures/topk_pilot.png)
 
 ### 3.4 Cost and runtime
 
@@ -213,6 +217,7 @@ python scripts\judge.py --run-name LiHuaWorld_qwen35flash `
   --response-dir outputs\responses --modes mini,naive,light --repeats 3
 python scripts\analyze_errors.py --judgment-file outputs\judgments\<file>.jsonl
 python scripts\export_results.py
+python scripts\make_figures.py
 ```
 
 `results/RESULTS.md` contains ready-made tables; `docs/reproduction_protocol.md`

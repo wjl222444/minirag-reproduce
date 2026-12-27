@@ -28,6 +28,8 @@ Full LiHuaWorld evaluation: 637/637 questions, 3 randomized-order judge repeats,
 
 MiniRAG is the most conservative system: it recognizes unanswerable questions best, but loses coverage on answerable questions—especially multi-hop ones. See [results/RESULTS.md](results/RESULTS.md) for the full tables, majority-vote robustness, latency, usage, and per-question error CSVs.
 
+![Accuracy by question type](results/figures/accuracy_by_type.png)
+
 ### top_k pilot (20 Multi questions, 3 judge repeats)
 
 The paper text states top-k=5 documents; the official code's `QueryParam.top_k` default is 60. On the same first 20 Multi questions (accuracy / error, mean ± std over 3 judge repeats):
@@ -40,12 +42,15 @@ The paper text states top-k=5 documents; the official code's `QueryParam.top_k` 
 
 This is a 20-question pilot, not a full-dataset estimate, but it identifies a material reproduction variable: at `top_k=60` MiniRAG becomes competitive with Light on these Multi questions, while at `top_k=5` it drops sharply. A full `top_k=60` run was not executed: the measured cost was ~314 s per 10 questions (three modes), suggesting >5 hours for all 637 questions.
 
+![top_k pilot](results/figures/topk_pilot.png)
+
 ## What is in this repository
 
 - `scripts/run_experiment.py` — unified runner for indexing and querying all three modes, with resumable JSONL output and concurrent queries.
 - `scripts/judge.py` — three-repeat, randomized-order LLM judge following the paper's appendix prompt, with retries and schema repair.
 - `scripts/analyze_errors.py` — exports per-mode error/abstention examples by majority vote.
 - `scripts/export_results.py` — builds the measured-results artifacts under `results/`.
+- `scripts/make_figures.py` — regenerates the README/report figures from the measured JSON.
 - `minirag/llm/api.py` — configurable OpenAI-compatible backend (DashScope or any compatible endpoint).
 - `minirag/embeddings.py` — local ONNX MiniLM embeddings (CPU, no PyTorch required).
 - `docs/reproduction_protocol.md` — protocol, deviations, and pilot findings.
