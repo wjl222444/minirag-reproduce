@@ -123,23 +123,26 @@ def main() -> None:
                 "ties": c[None],
             }
     for other in ["naive", "light"]:
-        both = mini_only = other_only = both_wrong = 0
+        both = mini_only = other_only = both_not_correct = 0
         for qid, scores in majority_scores["mini"].items():
             a = scores
             b = majority_scores[other].get(qid)
+            if a is None or b is None:
+                continue
             if a == 1 and b == 1:
                 both += 1
-            elif a == 1 and b != 1:
+            elif a == 1:
                 mini_only += 1
-            elif a != 1 and b == 1:
+            elif b == 1:
                 other_only += 1
-            elif a == -1 and b == -1:
-                both_wrong += 1
+            else:
+                both_not_correct += 1
         maj_summary["pairwise"][f"mini_vs_{other}"] = {
             "both_correct": both,
             "mini_only_correct": mini_only,
             f"{other}_only_correct": other_only,
-            "both_wrong": both_wrong,
+            "both_not_correct": both_not_correct,
+            "ties_excluded": True,
         }
     (RES / "majority_summary.json").write_text(json.dumps(maj_summary, indent=2), encoding="utf-8")
 
@@ -264,10 +267,22 @@ def main() -> None:
         f"- Light: acc {maj_summary['overall']['light']['accuracy_pct']:.2f}%, "
         f"err {maj_summary['overall']['light']['error_rate_pct']:.2f}%, "
         f"abstain {maj_summary['overall']['light']['abstain_pct']:.2f}%.",
-        f"- Pairwise MiniRAG vs Light: both correct {maj_summary['pairwise']['mini_vs_light']['both_correct']}, "
+        f"- Pairwise MiniRAG vs Light (ties excluded): both correct {maj_summary['pairwise']['mini_vs_light']['both_correct']}, "
         f"MiniRAG only {maj_summary['pairwise']['mini_vs_light']['mini_only_correct']}, "
         f"Light only {maj_summary['pairwise']['mini_vs_light']['light_only_correct']}, "
-        f"both wrong {maj_summary['pairwise']['mini_vs_light']['both_wrong']}.",
+        f"both not correct {maj_summary['pairwise']['mini_vs_light']['both_not_correct']}.",
+    ]
+    sig_path = RES / "significance.json"
+    if sig_path.exists():
+        sig = load_json(sig_path)
+        lines += [
+            "",
+            "See `significance.json` for Wilson 95% intervals and exact two-sided McNemar tests.",
+            f"- MiniRAG accuracy 95% CI: {sig['wilson_95ci']['mini']['ci_low_pct']:.2f}–{sig['wilson_95ci']['mini']['ci_high_pct']:.2f}%.",
+            f"- MiniRAG vs Light exact McNemar p = {sig['mcnemar']['mini_vs_light']['overall']['exact_mcnemar_p']:.2e} "
+            f"({sig['mcnemar']['mini_vs_light']['overall']['a_only_correct']} vs {sig['mcnemar']['mini_vs_light']['overall']['b_only_correct']} discordant).",
+        ]
+    lines += [
         "",
         "Majority-vote details, latency, usage, and per-question error CSVs are in",
         "the adjacent JSON files and `error_cases/`.",

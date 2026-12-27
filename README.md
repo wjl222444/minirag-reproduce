@@ -28,6 +28,8 @@ Full LiHuaWorld evaluation: 637/637 questions, 3 randomized-order judge repeats,
 
 MiniRAG is the most conservative system: it recognizes unanswerable questions best, but loses coverage on answerable questions—especially multi-hop ones. See [results/RESULTS.md](results/RESULTS.md) for the full tables, majority-vote robustness, latency, usage, and per-question error CSVs.
 
+Majority-vote 95% CIs and paired exact McNemar tests are in [results/significance.json](results/significance.json): the overall MiniRAG–Light accuracy gap is significant (p ≈ 8.6e-13), and MiniRAG's Null-question advantage is also significant (p ≈ 4.0e-5); on Multi questions MiniRAG is significantly behind Light (p ≈ 2.6e-6).
+
 ![Accuracy by question type](results/figures/accuracy_by_type.png)
 
 ### top_k pilot (20 Multi questions, 3 judge repeats)
@@ -50,6 +52,7 @@ This is a 20-question pilot, not a full-dataset estimate, but it identifies a ma
 - `scripts/judge.py` — three-repeat, randomized-order LLM judge following the paper's appendix prompt, with retries and schema repair.
 - `scripts/analyze_errors.py` — exports per-mode error/abstention examples by majority vote.
 - `scripts/export_results.py` — builds the measured-results artifacts under `results/`.
+- `scripts/significance.py` — Wilson intervals and exact McNemar tests on majority verdicts.
 - `scripts/make_figures.py` — regenerates the README/report figures from the measured JSON.
 - `minirag/llm/api.py` — configurable OpenAI-compatible backend (DashScope or any compatible endpoint).
 - `minirag/embeddings.py` — local ONNX MiniLM embeddings (CPU, no PyTorch required).

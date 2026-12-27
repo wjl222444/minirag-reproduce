@@ -50,7 +50,11 @@ baseline is not the repository's built-in `light` query path.
 
 - MiniRAG: acc 47.41%, err 25.12%, abstain 26.84%.
 - Light: acc 64.21%, err 28.26%, abstain 7.38%.
-- Pairwise MiniRAG vs Light: both correct 245, MiniRAG only 57, Light only 164, both wrong 62.
+- Pairwise MiniRAG vs Light (ties excluded): both correct 245, MiniRAG only 56, Light only 160, both not correct 171.
+
+See `significance.json` for Wilson 95% intervals and exact two-sided McNemar tests.
+- MiniRAG accuracy 95% CI: 43.56–51.29%.
+- MiniRAG vs Light exact McNemar p = 8.65e-13 (56 vs 160 discordant).
 
 Majority-vote details, latency, usage, and per-question error CSVs are in
 the adjacent JSON files and `error_cases/`.

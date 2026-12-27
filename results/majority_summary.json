@@ -90,15 +90,17 @@
   "pairwise": {
     "mini_vs_naive": {
       "both_correct": 247,
-      "mini_only_correct": 55,
-      "naive_only_correct": 130,
-      "both_wrong": 78
+      "mini_only_correct": 54,
+      "naive_only_correct": 127,
+      "both_not_correct": 202,
+      "ties_excluded": true
     },
     "mini_vs_light": {
       "both_correct": 245,
-      "mini_only_correct": 57,
-      "light_only_correct": 164,
-      "both_wrong": 62
+      "mini_only_correct": 56,
+      "light_only_correct": 160,
+      "both_not_correct": 171,
+      "ties_excluded": true
     }
   },
   "notes": "Majority vote across the three randomized judge repeats; ties are counted separately."

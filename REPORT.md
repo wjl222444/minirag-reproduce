@@ -106,8 +106,19 @@ wrong 51.52% of the time; `light` answers 96.46% of them with 61.11% accuracy.
 
 Majority-vote robustness across the three judge repeats gives the same order:
 MiniRAG 47.41% accuracy / 25.12% error / 26.84% abstain; Light 64.21% / 28.26%
-/ 7.38%. Pairwise (majority), MiniRAG and Light are both correct on 245
-questions, MiniRAG-only correct on 57, Light-only on 164, and both wrong on 62.
+/ 7.38%. Pairwise (majority, ties excluded), MiniRAG and Light are both
+correct on 245 questions, MiniRAG-only on 56, Light-only on 160, and both not
+correct on 171.
+
+Wilson 95% confidence intervals for majority-vote accuracy: MiniRAG 47.41%
+[43.56, 51.29], Naive 59.18% [55.32, 62.93], Light 64.21% [60.41, 67.83].
+Exact two-sided McNemar tests (ties excluded): MiniRAG vs Light p = 8.65e-13
+(56 Mini-only vs 160 Light-only); MiniRAG vs Naive p = 5.83e-8 (54 vs 127).
+The pattern holds by type: on Multi, MiniRAG vs Light is 3 vs 29, p = 2.56e-6;
+on Null, MiniRAG vs Light is 19 vs 1, p = 4.01e-5 in MiniRAG's favor.
+MiniRAG vs Naive on Multi is not significant (5 vs 11, p = 0.21), reflecting
+that both systems are weak on these multi-hop questions. These are
+question-level tests on majority verdicts, not tests over judge repeats.
 
 ### 3.3 top_k pilot
 
@@ -216,6 +227,7 @@ python scripts\run_experiment.py query --working-dir outputs\LiHuaWorld_qwen35fl
 python scripts\judge.py --run-name LiHuaWorld_qwen35flash `
   --response-dir outputs\responses --modes mini,naive,light --repeats 3
 python scripts\analyze_errors.py --judgment-file outputs\judgments\<file>.jsonl
+python scripts\significance.py
 python scripts\export_results.py
 python scripts\make_figures.py
 ```
