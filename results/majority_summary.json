@@ -1,0 +1,105 @@
+{
+  "overall": {
+    "mini": {
+      "n": 637,
+      "accuracy_pct": 47.41,
+      "error_rate_pct": 25.12,
+      "abstain_pct": 26.84,
+      "ties": 4
+    },
+    "naive": {
+      "n": 637,
+      "accuracy_pct": 59.18,
+      "error_rate_pct": 25.59,
+      "abstain_pct": 14.76,
+      "ties": 3
+    },
+    "light": {
+      "n": 637,
+      "accuracy_pct": 64.21,
+      "error_rate_pct": 28.26,
+      "abstain_pct": 7.38,
+      "ties": 1
+    }
+  },
+  "by_type": {
+    "Single": {
+      "n": 506,
+      "mini": {
+        "accuracy_pct": 45.06,
+        "error_rate_pct": 24.11,
+        "abstain_pct": 30.63,
+        "ties": 1
+      },
+      "naive": {
+        "accuracy_pct": 60.67,
+        "error_rate_pct": 22.33,
+        "abstain_pct": 16.6,
+        "ties": 2
+      },
+      "light": {
+        "accuracy_pct": 64.23,
+        "error_rate_pct": 27.27,
+        "abstain_pct": 8.5,
+        "ties": 0
+      }
+    },
+    "Multi": {
+      "n": 66,
+      "mini": {
+        "accuracy_pct": 21.21,
+        "error_rate_pct": 53.03,
+        "abstain_pct": 24.24,
+        "ties": 1
+      },
+      "naive": {
+        "accuracy_pct": 30.3,
+        "error_rate_pct": 56.06,
+        "abstain_pct": 12.12,
+        "ties": 1
+      },
+      "light": {
+        "accuracy_pct": 62.12,
+        "error_rate_pct": 34.85,
+        "abstain_pct": 3.03,
+        "ties": 0
+      }
+    },
+    "Null": {
+      "n": 65,
+      "mini": {
+        "accuracy_pct": 92.31,
+        "error_rate_pct": 4.62,
+        "abstain_pct": 0.0,
+        "ties": 2
+      },
+      "naive": {
+        "accuracy_pct": 76.92,
+        "error_rate_pct": 20.0,
+        "abstain_pct": 3.08,
+        "ties": 0
+      },
+      "light": {
+        "accuracy_pct": 66.15,
+        "error_rate_pct": 29.23,
+        "abstain_pct": 3.08,
+        "ties": 1
+      }
+    }
+  },
+  "pairwise": {
+    "mini_vs_naive": {
+      "both_correct": 247,
+      "mini_only_correct": 55,
+      "naive_only_correct": 130,
+      "both_wrong": 78
+    },
+    "mini_vs_light": {
+      "both_correct": 245,
+      "mini_only_correct": 57,
+      "light_only_correct": 164,
+      "both_wrong": 62
+    }
+  },
+  "notes": "Majority vote across the three randomized judge repeats; ties are counted separately."
+}

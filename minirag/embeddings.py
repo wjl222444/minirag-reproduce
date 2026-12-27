@@ -8,6 +8,7 @@ PyTorch/CUDA, we run the same model through ONNX Runtime on CPU.
 from __future__ import annotations
 
 import asyncio
+import threading
 from pathlib import Path
 from typing import Sequence
 
@@ -52,6 +53,7 @@ class OnnxMiniLM:
         )
         self.input_names = {node.name for node in self.session.get_inputs()}
         self.output_names = [node.name for node in self.session.get_outputs()]
+        self._lock = threading.Lock()
 
     def _encode(self, texts: Sequence[str]) -> tuple[dict[str, np.ndarray], np.ndarray]:
         encodings = self.tokenizer.encode_batch(list(texts))
@@ -73,8 +75,9 @@ class OnnxMiniLM:
         texts = list(texts)
         if not texts:
             return np.zeros((0, self.embedding_dim), dtype=np.float32)
-        feeds, attention_mask = self._encode(texts)
-        outputs = self.session.run(self.output_names, feeds)
+        with self._lock:
+            feeds, attention_mask = self._encode(texts)
+            outputs = self.session.run(self.output_names, feeds)
         token_embeddings = next(
             (out for out in outputs if out.ndim == 3), outputs[0]
         )

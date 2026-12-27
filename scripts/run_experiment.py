@@ -86,7 +86,15 @@ def build_rag(
     tag: str,
     max_async: int | None = None,
 ) -> tuple[MiniRAG, OpenAICompatibleLLM]:
-    llm = OpenAICompatibleLLM(tag=tag, usage_path=usage_path)
+    extra_body = None
+    thinking_env = os.getenv("LLM_ENABLE_THINKING")
+    if thinking_env not in (None, ""):
+        extra_body = {
+            "enable_thinking": thinking_env.strip().lower() in ("1", "true", "yes")
+        }
+    llm = OpenAICompatibleLLM(
+        tag=tag, usage_path=usage_path, extra_body=extra_body
+    )
     embedder = OnnxMiniLM(
         model_dir=os.getenv("ONNX_MODEL_DIR", "models/all-MiniLM-L6-v2-onnx")
     )
@@ -170,6 +178,35 @@ def load_done_ids(path: Path) -> set[str]:
     return done
 
 
+def build_query_param(mode: str, top_k: int | None) -> QueryParam:
+    query_param = QueryParam(mode=mode)
+    if top_k is not None:
+        query_param.top_k = top_k
+    return query_param
+
+
+def make_query_record(
+    row: dict[str, str],
+    mode: str,
+    answer: str,
+    latency: float,
+    error: str | None,
+    llm_model: str,
+) -> dict[str, Any]:
+    return {
+        "question_id": row["question_id"],
+        "mode": mode,
+        "type": row.get("Type", ""),
+        "question": row["Question"],
+        "gold_answer": row.get("Gold Answer", ""),
+        "evidence": row.get("Evidence", ""),
+        "response": answer,
+        "latency_s": round(latency, 3),
+        "llm_model": llm_model,
+        "error": error,
+    }
+
+
 def cmd_query(args: argparse.Namespace) -> None:
     modes = [m.strip() for m in args.mode.split(",") if m.strip()]
     unknown = [m for m in modes if m not in VALID_MODES]
@@ -186,46 +223,83 @@ def cmd_query(args: argparse.Namespace) -> None:
         max_async=args.max_async,
     )
     total_started = time.perf_counter()
-    for mode in modes:
-        out_path = response_dir / f"{working_dir.name}__{mode}.jsonl"
-        done = load_done_ids(out_path)
-        todo = [row for row in rows if row["question_id"] not in done]
-        print(
-            f"[{mode}] {len(rows)} requested, {len(done)} already done, {len(todo)} to run "
-            f"-> {out_path}"
-        )
-        if not todo:
-            continue
-        with out_path.open("a", encoding="utf-8") as fh:
-            for n, row in enumerate(todo, start=1):
-                started = time.perf_counter()
-                error = None
-                answer = ""
-                try:
-                    query_param = QueryParam(mode=mode)
-                    if args.top_k is not None:
-                        query_param.top_k = args.top_k
-                    answer = rag.query(row["Question"], param=query_param)
-                except Exception as exc:  # keep the batch running; record the failure
-                    error = f"{type(exc).__name__}: {exc}"
-                    print(f"  ! error on q{row['question_id']}: {error}")
-                latency = time.perf_counter() - started
-                record: dict[str, Any] = {
-                    "question_id": row["question_id"],
-                    "mode": mode,
-                    "type": row.get("Type", ""),
-                    "question": row["Question"],
-                    "gold_answer": row.get("Gold Answer", ""),
-                    "evidence": row.get("Evidence", ""),
-                    "response": answer,
-                    "latency_s": round(latency, 3),
-                    "llm_model": llm.model,
-                    "error": error,
-                }
-                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-                fh.flush()
-                if n % 10 == 0 or n == len(todo):
-                    print(f"  [{mode}] {n}/{len(todo)} done (last {latency:.1f}s)")
+    if args.concurrency <= 1:
+        for mode in modes:
+            out_path = response_dir / f"{working_dir.name}__{mode}.jsonl"
+            done = load_done_ids(out_path)
+            todo = [row for row in rows if row["question_id"] not in done]
+            print(
+                f"[{mode}] {len(rows)} requested, {len(done)} already done, {len(todo)} to run "
+                f"-> {out_path}"
+            )
+            if not todo:
+                continue
+            with out_path.open("a", encoding="utf-8") as fh:
+                for n, row in enumerate(todo, start=1):
+                    started = time.perf_counter()
+                    error = None
+                    answer = ""
+                    try:
+                        answer = rag.query(
+                            row["Question"],
+                            param=build_query_param(mode, args.top_k),
+                        )
+                    except Exception as exc:  # keep the batch running; record the failure
+                        error = f"{type(exc).__name__}: {exc}"
+                        print(f"  ! error on q{row['question_id']}: {error}")
+                    latency = time.perf_counter() - started
+                    record = make_query_record(row, mode, answer, latency, error, llm.model)
+                    fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                    fh.flush()
+                    if n % 10 == 0 or n == len(todo):
+                        print(f"  [{mode}] {n}/{len(todo)} done (last {latency:.1f}s)")
+    else:
+        async def run_async() -> None:
+            for mode in modes:
+                out_path = response_dir / f"{working_dir.name}__{mode}.jsonl"
+                done = load_done_ids(out_path)
+                todo = [row for row in rows if row["question_id"] not in done]
+                print(
+                    f"[{mode}] {len(rows)} requested, {len(done)} already done, {len(todo)} to run "
+                    f"-> {out_path} (concurrency={args.concurrency})"
+                )
+                if not todo:
+                    continue
+                semaphore = asyncio.Semaphore(args.concurrency)
+                write_lock = asyncio.Lock()
+                counter = 0
+                with out_path.open("a", encoding="utf-8") as fh:
+                    async def worker(row: dict[str, str]) -> None:
+                        nonlocal counter
+                        async with semaphore:
+                            started = time.perf_counter()
+                            error = None
+                            answer = ""
+                            try:
+                                answer = await rag.aquery(
+                                    row["Question"],
+                                    param=build_query_param(mode, args.top_k),
+                                )
+                            except Exception as exc:
+                                error = f"{type(exc).__name__}: {exc}"
+                                print(f"  ! error on q{row['question_id']}: {error}")
+                            latency = time.perf_counter() - started
+                            record = make_query_record(
+                                row, mode, answer, latency, error, llm.model
+                            )
+                            async with write_lock:
+                                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+                                fh.flush()
+                                counter += 1
+                                if counter % 10 == 0 or counter == len(todo):
+                                    print(
+                                        f"  [{mode}] {counter}/{len(todo)} done "
+                                        f"(last {latency:.1f}s)"
+                                    )
+
+                    await asyncio.gather(*(worker(row) for row in todo))
+
+        asyncio.run(run_async())
     print(f"Query run finished in {time.perf_counter() - total_started:.1f}s")
     print_usage(llm)
 
@@ -252,6 +326,12 @@ def main() -> None:
     p_query.add_argument("--response-dir", default="outputs/responses")
     p_query.add_argument("--usage-path", default="outputs/api_usage.jsonl")
     p_query.add_argument("--max-async", type=int, default=None)
+    p_query.add_argument(
+        "--concurrency",
+        type=int,
+        default=1,
+        help="number of questions queried concurrently (default 1; 4 is a good tested choice)",
+    )
     p_query.set_defaults(func=cmd_query)
 
     args = parser.parse_args()

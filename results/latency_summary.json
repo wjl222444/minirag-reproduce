@@ -1,0 +1,29 @@
+{
+  "mini": {
+    "n": 637,
+    "errors": 0,
+    "empty": 0,
+    "mean_latency_s": 12.37,
+    "median_latency_s": 11.87,
+    "p95_latency_s": 21.9,
+    "max_latency_s": 26.89
+  },
+  "naive": {
+    "n": 637,
+    "errors": 0,
+    "empty": 0,
+    "mean_latency_s": 3.16,
+    "median_latency_s": 3.0,
+    "p95_latency_s": 4.91,
+    "max_latency_s": 7.54
+  },
+  "light": {
+    "n": 637,
+    "errors": 0,
+    "empty": 0,
+    "mean_latency_s": 5.01,
+    "median_latency_s": 4.79,
+    "p95_latency_s": 7.07,
+    "max_latency_s": 17.47
+  }
+}

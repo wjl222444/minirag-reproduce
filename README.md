@@ -1,173 +1,131 @@
-# MiniRAG: Towards Extremely Simple Retrieval-Augmented Generation
+# MiniRAG Reproduction & Reproducibility Audit (ACL 2026)
 
-![MiniRAG](https://files.mdnice.com/user/87760/ff711e74-c382-4432-bec2-e6f2aa787df1.jpg)
+An independent, reproducible evaluation of [MiniRAG](https://github.com/HKUDS/MiniRAG) on LiHuaWorld, built as a fork of the upstream repository with an explicit protocol, three query modes, an LLM-judge harness, and error analysis.
 
-<a href="./Communication.md"><img src="https://img.shields.io/badge/💬Feishu-Group-07c160?style=for-the-badge&logoColor=white&labelColor=1a1a2e"></a>
-<a href="./Communication.md"><img src="https://img.shields.io/badge/WeChat-Group-07c160?style=for-the-badge&logo=wechat&logoColor=white&labelColor=1a1a2e"></a>
+> **Scope note.** The paper's exact generator, `Qwen2.5-3B-Instruct`, returned HTTP 403 on the available Alibaba Cloud Model Studio account. This repository therefore contains an **adapted reproduction** using `Qwen3.5-Flash` (hidden thinking disabled) and a `Qwen-Plus` judge. It is not a strict replication of the paper's Qwen2.5-3B cell; all claims below refer to this adapted setup.
 
+## TL;DR (中文)
 
-The Code Repository: **MiniRAG: Towards Extremely Simple Retrieval-Augmented Generation**
-<br />
+在 LiHuaWorld 的 637 道题上，以 Qwen3.5-Flash（关闭思考）和 top-k=5 复现 MiniRAG 流程：MiniRAG 准确率 **47.57%±0.31**、错误率 **26.22%±0.63**；同设定下仓库自带的 Naive 和 LightRAG-style 基线为 59.03% 和 64.10%。MiniRAG 在“信息不足”题上最稳（92.31%），但在多跳题上只有 22.22%。另外发现论文正文 top-k=5 与官方代码默认 top-k=60 不一致：10 题 pilot 中 MiniRAG 从 10% 升到 60%。详见 [REPORT.md](REPORT.md)。
 
-[Tianyu Fan](https://tianyufan0504.github.io/), [Jingyuan Wang](https://scholar.google.com/citations?user=BGT3Gb8AAAAJ&hl=en), [Xubin Ren](https://ren-xubin.github.io/), [Chao Huang](https://sites.google.com/view/chaoh)* (*Correspondence)<br />
-</div>
+## Results at a glance
 
-<a href='https://arxiv.org/abs/2501.06713'><img src='https://img.shields.io/badge/arXiv-2501.06713-b31b1b'>
+Full LiHuaWorld evaluation: 637/637 questions, 3 randomized-order judge repeats, `top_k=5`.
 
+| Method | Accuracy | Error rate | Abstain | Mean query latency |
+|---|---:|---:|---:|---:|
+| MiniRAG (`mini`) | 47.57 ± 0.31% | 26.22 ± 0.63% | 26.22 ± 0.54% | 12.4 s |
+| Naive (dense chunk retrieval) | 59.03 ± 0.72% | 26.48 ± 0.95% | 14.50 ± 0.65% | 3.2 s |
+| Light (repository LightRAG-style path) | 64.10 ± 1.20% | 28.15 ± 1.05% | 7.74 ± 0.48% | 5.0 s |
 
-## 🌍 README Translations
+**By question type (accuracy):**
 
-[中文说明](./README_CN.md) | [日本語](./README_JA.md)
+| Type | n | MiniRAG | Naive | Light |
+|---|---:|---:|---:|---:|
+| Single | 506 | 45.13% | 60.01% | 64.03% |
+| Multi | 66 | 22.22% | 32.83% | 61.11% |
+| Null | 65 | **92.31%** | 77.95% | 67.69% |
 
+MiniRAG is the most conservative system: it recognizes unanswerable questions best, but loses coverage on answerable questions—especially multi-hop ones. See [results/RESULTS.md](results/RESULTS.md) for the full tables, majority-vote robustness, latency, usage, and per-question error CSVs.
 
+### top_k pilot (10 Multi questions, one judge pass)
 
-## 🎉 News
-- [x] [2025.02.27]🎯📢Now you can use `pip install minirag-hku` to run our code!
-- [x] [2025.02.14]🎯📢Now MiniRAG supports 10+ heterogeneous graph databases, including Neo4j, PostgreSQL, TiDB, etc. Happy valentine's day!🌹🌹🌹
-- [x] [2025.02.05]🎯📢Our team has released [VideoRAG](https://github.com/HKUDS/VideoRAG) understanding extremely long-context videos.
-- [x] [2025.02.01]🎯📢Now MiniRAG supports API&Docker deployment. see [This](./minirag/api/README.md) for more details.
+The paper text states top-k=5 documents; the official code's `QueryParam.top_k` default is 60. On the same first 10 Multi questions:
 
-## TLDR
-MiniRAG is an extremely simple retrieval-augmented generation framework that enables small models to achieve good RAG performance through heterogeneous graph indexing and lightweight topology-enhanced retrieval.
+| Method | top_k=60 acc / err | top_k=5 acc / err |
+|---|---:|---:|
+| MiniRAG | 60% / 40% | 10% / 70% |
+| Naive | 40% / 60% | 30% / 70% |
+| Light | 50% / 50% | 50% / 50% |
 
-## Abstract
-The growing demand for efficient and lightweight Retrieval-Augmented Generation (RAG) systems has highlighted significant challenges when deploying Small Language Models (SLMs) in existing RAG frameworks. Current approaches face severe performance degradation due to SLMs' limited semantic understanding and text processing capabilities, creating barriers for widespread adoption in resource-constrained scenarios. To address these fundamental limitations, we present **MiniRAG**, a novel RAG system designed for extreme simplicity and efficiency. **MiniRAG** introduces two key technical innovations: (1) a semantic-aware heterogeneous graph indexing mechanism that combines text chunks and named entities in a unified structure, reducing reliance on complex semantic understanding, and (2) a lightweight topology-enhanced retrieval approach that leverages graph structures for efficient knowledge discovery without requiring advanced language capabilities. Our extensive experiments demonstrate that **MiniRAG** achieves comparable performance to LLM-based methods even when using SLMs while requiring only 25\% of the storage space. Additionally, we contribute a comprehensive benchmark dataset LiHua-World for evaluating lightweight RAG systems under realistic on-device scenarios with complex queries.
+This is a small pilot, not a full-dataset estimate, but it identifies a material reproduction variable.
 
-## MiniRAG Framework
+## What is in this repository
 
-![MiniRAG](https://files.mdnice.com/user/87760/02baba85-fa69-4223-ac22-914fef7120ae.jpg)
+- `scripts/run_experiment.py` — unified runner for indexing and querying all three modes, with resumable JSONL output and concurrent queries.
+- `scripts/judge.py` — three-repeat, randomized-order LLM judge following the paper's appendix prompt, with retries and schema repair.
+- `scripts/analyze_errors.py` — exports per-mode error/abstention examples by majority vote.
+- `scripts/export_results.py` — builds the measured-results artifacts under `results/`.
+- `minirag/llm/api.py` — configurable OpenAI-compatible backend (DashScope or any compatible endpoint).
+- `minirag/embeddings.py` — local ONNX MiniLM embeddings (CPU, no PyTorch required).
+- `docs/reproduction_protocol.md` — protocol, deviations, and pilot findings.
+- `REPORT.md` — full write-up, limitations, error analysis, and resume bullets.
+- `tests/mock_openai_server.py` + fixtures — offline end-to-end test without spending API credits.
+- `results/` — final measured tables, summaries, and error examples.
+- `README_UPSTREAM.md` — original upstream README (preserved).
 
-MiniRAG employs a streamlined workflow built on the key components: heterogeneous graph indexing and lightweight graph-based knowledge retrieval. This architecture addresses the unique challenges faced by on-device RAG systems, optimizing for both efficiency and effectiveness.
+## Reproducibility issues found in the upstream repository
 
+1. `reproduce/Step_0_index.py` defaults to `gpt-4o-mini` for indexing even when QA is configured with a local small model. Our runner uses one configured model for both.
+2. `ainsert` re-runs entity extraction over all previously processed documents on every call; the official per-file loop is therefore quadratic in LLM calls. Our runner indexes the document list in one batch.
+3. MiniRAG writes `<working_dir>/minirag.log` before creating the directory; the runner creates it first.
+4. `QueryParam.top_k` defaults to 60 while the paper text states top-k=5. See the pilot above.
+5. `path2chunk` repeatedly re-splits the same long strings. Caching the split results and replacing Counter additions reduced a profiled MiniRAG query from ~19.7 s to 6.3 s while preserving the retrieval logic.
 
-## Install
+## Quick start
 
-* Install from source (Recommend)
+Tested with Python 3.13 on Windows 11.
 
-```bash
-cd MiniRAG
-pip install -e .
-```
-* Install from PyPI (Our code is based on [LightRAG](https://github.com/HKUDS/LightRAG), so you can install it directly)
-
-```bash
-pip install lightrag-hku
-```
-
-## Quick Start
-* All the code can be found in the `./reproduce`.
-* Download the dataset you need.
-* Put the dataset in the `./dataset` directory.
-* Note: We have already put the LiHua-World dataset in `./dataset/LiHua-World/data/` as `LiHuaWorld.zip`. If you want to use other dataset, you can put it in the `./dataset/xxx`.
-
-
-Then use the following bash command to index the dataset:
-```bash
-python ./reproduce/Step_0_index.py
-python ./reproduce/Step_1_QA.py
-```
-
-Or, use the code in `./main.py` to initialize MiniRAG.
-
-
-### Overall Performance Table
-| Model | NaiveRAG | | GraphRAG | | LightRAG | | **MiniRAG** | |
-|-------|----------|----------|-----------|----------|-----------|----------|----------|----------|
-| | acc↑ | err↓ | acc↑ | err↓ | acc↑ | err↓ | acc↑ | err↓ |
-| LiHua-World | | | | | | | | |
-| Phi-3.5-mini-instruct | 41.22% | 23.20% | / | / | 39.81% | 25.39% | **53.29%** | 23.35% |
-| GLM-Edge-1.5B-Chat | 42.79% | 24.76% | / | / | 35.74% | 25.86% | **52.51%** | 25.71% |
-| Qwen2.5-3B-Instruct | 43.73% | 24.14% | / | / | 39.18% | 28.68% | **48.75%** | 26.02% |
-| MiniCPM3-4B | 43.42% | 17.08% | / | / | 35.42% | 21.94% | **51.25%** | 21.79% |
-| gpt-4o-mini | 46.55% | 19.12% | 35.27% | 37.77% | **56.90%** | 20.85% | 54.08% | 19.44% |
-| MultiHop-RAG | | | | | | | | |
-| Phi-3.5-mini-instruct | 42.72% | 31.34% | / | / | 27.03% | 11.78% | **49.96%** | 28.44% |
-| GLM-Edge-1.5B-Chat | 44.44% | 24.26% | / | / | / | / | **51.41%** | 23.44% |
-| Qwen2.5-3B-Instruct | 39.48% | 31.69% | / | / | 21.91% | 13.73% | **48.55%** | 33.10% |
-| MiniCPM3-4B | 39.24% | 31.42% | / | / | 19.48% | 10.41% | **47.77%** | 26.88% |
-| gpt-4o-mini | 53.60% | 27.19% | 60.92% | 16.86% | 64.91% | 19.37% | **68.43%** | 19.41% |
-
-
-In the table, / means the method struggles to generate effective responses.
-
-## Reproduce
-All the code can be found in the `./reproduce` directory.
-
-## Code Structure
-
-```python
-├── dataset
-│   └── LiHua-World
-│       ├── README.md
-│       ├── README_CN.md
-│       ├── data
-│       │   ├── LiHuaWorld.zip
-│       └── qa
-│           ├── query_set.csv
-│           └── query_set.json
-├── minirag
-│   ├── kg
-│   │   ├── __init__.py
-│   │   ├── neo4j_impl.py
-│   │   └── oracle_impl.py
-│   ├── __init__.py
-│   ├── base.py
-│   ├── exceptions.py
-│   ├── llm.py
-│   ├── minirag.py
-│   ├── operate.py
-│   ├── prompt.py
-│   ├── storage.py
-│   └── utils.py
-├── reproduce
-│   ├── Step_0_index.py
-│   └── Step_1_QA.py
-├── LICENSE
-├── main.py
-├── README.md
-├── README_CN.md
-├── requirements.txt
-├── setup.py
+```powershell
+python -m pip install -r requirements-study.txt
+python -m pip install -e .
+python scripts\download_embedding_model.py
+Copy-Item .env.example .env
+# edit .env and set LLM_API_KEY (and JUDGE_API_KEY or reuse LLM_API_KEY)
 ```
 
-## Dataset: LiHua-World
+Then run the final configuration:
 
-![LiHuaWorld](https://files.mdnice.com/user/87760/39923168-2267-4caf-b715-7f28764549de.jpg)
+```powershell
+python scripts\run_experiment.py index --working-dir outputs\LiHuaWorld_qwen35flash
+python scripts\run_experiment.py query --working-dir outputs\LiHuaWorld_qwen35flash `
+  --mode mini,naive,light --top-k 5 --concurrency 8 --max-async 8
+python scripts\judge.py --run-name LiHuaWorld_qwen35flash `
+  --response-dir outputs\responses --modes mini,naive,light --repeats 3
+python scripts\analyze_errors.py --judgment-file outputs\judgments\<file>.jsonl
+python scripts\export_results.py
+```
 
-LiHua-World is a dataset specifically designed for on-device RAG scenarios, containing one year of chat records from a virtual user named LiHua. The dataset includes three types of questions: single-hop, multi-hop, and summary, with each question paired with manually annotated answers and supporting documents. For more details, please refer to the [README of LiHua-World](./dataset/LiHua-World/README.md) dataset.
+The default `.env.example` targets Alibaba Cloud DashScope:
 
-## Star History
+- generator: `qwen3.5-flash` (thinking disabled)
+- judge: `qwen-plus` (thinking disabled)
+- embeddings: local ONNX `all-MiniLM-L6-v2`
 
-<a href="https://star-history.com/#HKUDS/MiniRAG&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=HKUDS/MiniRAG&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=HKUDS/MiniRAG&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=HKUDS/MiniRAG&type=Date" />
- </picture>
-</a>
+Do not commit `.env`. If `qwen2.5-3b-instruct` becomes available on your account, you can change `LLM_MODEL` and use the same pipeline.
 
-## Contribution
+## Offline validation
 
-Thank you to all our contributors!
+The full index → query → judge path can be exercised without API spend using the mock server:
 
-<a href="https://github.com/HKUDS/MiniRAG/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=HKUDS/MiniRAG" />
-</a>
+```powershell
+python tests\mock_openai_server.py --port 8765
+# in another terminal, set LLM_API_KEY=dummy, LLM_BASE_URL=http://127.0.0.1:8765/v1
+```
 
+The fixture documents and QA are under `tests/fixtures/`. The mock outputs are structurally valid only; they are not meaningful answers.
 
-## Acknowledgements
-You may refer to related work that serves as foundations for our framework and code repository,
-[nano-graphrag](https://github.com/gusye1234/nano-graphrag) and [LightRAG](https://github.com/HKUDS/LightRAG). Thanks for their wonderful works.
+## Limitations
 
-## 🌟Citation
+- Not a strict replication: model, judge, GPU/API serving, and embedding runtime differ from the paper.
+- LiHuaWorld only; the paper's BM25/RAPTOR/HippoRAGv2/GraphRAG baselines and the MultiHop-RAG dataset were not evaluated.
+- `naive` and `light` are the repository's built-in dense and LightRAG-style paths, not the paper's exact baseline implementations.
+- Query stage uses the paper text's `top_k=5`; the official code default is 60. The full top_k=60 comparison is future work.
+- The judge reports variance across judge repeats on fixed generations, not across generation seeds.
 
-```python
-@article{fan2025minirag,
-  title={MiniRAG: Towards Extremely Simple Retrieval-Augmented Generation},
+## Citation and credit
+
+This repository is a fork of [HKUDS/MiniRAG](https://github.com/HKUDS/MiniRAG) (MIT). The original implementation and dataset are by Tianyu Fan, Jingyuan Wang, Xubin Ren, and Chao Huang. If you use MiniRAG, cite:
+
+```bibtex
+@inproceedings{fan2026minirag,
+  title={{MiniRAG}: A Lightweight {RAG} System with Small Language Models},
   author={Fan, Tianyu and Wang, Jingyuan and Ren, Xubin and Huang, Chao},
-  journal={arXiv preprint arXiv:2501.06713},
-  year={2025}
+  booktitle={Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)},
+  year={2026},
+  pages={37121--37144},
+  doi={10.18653/v1/2026.acl-long.1721}
 }
 ```
 
-**Thank you for your interest in our work!**
+See [REPORT.md](REPORT.md) for the full adaptation report and resume bullets.

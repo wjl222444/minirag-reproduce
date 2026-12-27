@@ -1189,7 +1189,9 @@ async def path2chunk(
             if node_chunk_id is None:
                 node_chunk_id = count_dict
             else:
-                node_chunk_id = node_chunk_id + count_dict
+                # Equivalent to Counter.__add__ here (all weights are positive),
+                # but avoids repeatedly allocating a new Counter on every path.
+                node_chunk_id.update(count_dict)
         v["Path"] = []
         if node_chunk_id is None:
             node_datas = await asyncio.gather(*[knowledge_graph_inst.get_node(k)])
@@ -1242,7 +1244,7 @@ def kwd2chunk(ent_from_query_dict, chunks_ids, chunk_nums):
 
         for scores in id_scores_list:
             total_id_scores.update(scores)
-        final_chunk = final_chunk + total_id_scores  # .most_common(3)
+        final_chunk.update(total_id_scores)
 
     for i in final_chunk.most_common(chunk_nums):
         final_chunk_id.append(i[0])

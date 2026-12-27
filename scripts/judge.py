@@ -358,6 +358,12 @@ def main() -> None:
     )
     judge_temperature = float(os.getenv("JUDGE_TEMPERATURE", "0") or 0)
     judge_max_tokens = int(os.getenv("JUDGE_MAX_TOKENS", "512") or 512)
+    extra_body = None
+    thinking_env = os.getenv("JUDGE_ENABLE_THINKING")
+    if thinking_env not in (None, ""):
+        extra_body = {
+            "enable_thinking": thinking_env.strip().lower() in ("1", "true", "yes")
+        }
     llm = OpenAICompatibleLLM(
         model=judge_model,
         base_url=judge_base_url,
@@ -366,6 +372,7 @@ def main() -> None:
         max_tokens=judge_max_tokens,
         usage_path=args.usage_path,
         tag="judge",
+        extra_body=extra_body,
     )
     print(f"Judge model: {judge_model} @ {judge_base_url}; repeats={args.repeats}; concurrency={args.concurrency}")
 

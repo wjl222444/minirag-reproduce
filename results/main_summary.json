@@ -1,0 +1,304 @@
+{
+  "n_requested": 637,
+  "n_valid_questions": 637,
+  "coverage": 1.0,
+  "modes": [
+    "mini",
+    "naive",
+    "light"
+  ],
+  "repeats": 3,
+  "overall": {
+    "mini": {
+      "accuracy_mean": 47.57,
+      "accuracy_std": 0.31,
+      "error_rate_mean": 26.22,
+      "error_rate_std": 0.63,
+      "abstain_rate_mean": 26.22,
+      "abstain_rate_std": 0.54,
+      "accuracy_per_repeat": [
+        47.25,
+        47.88,
+        47.57
+      ],
+      "error_rate_per_repeat": [
+        26.84,
+        26.22,
+        25.59
+      ],
+      "abstain_rate_per_repeat": [
+        25.9,
+        25.9,
+        26.84
+      ]
+    },
+    "naive": {
+      "accuracy_mean": 59.03,
+      "accuracy_std": 0.72,
+      "error_rate_mean": 26.48,
+      "error_rate_std": 0.95,
+      "abstain_rate_mean": 14.5,
+      "abstain_rate_std": 0.65,
+      "accuracy_per_repeat": [
+        59.65,
+        59.18,
+        58.24
+      ],
+      "error_rate_per_repeat": [
+        26.37,
+        25.59,
+        27.47
+      ],
+      "abstain_rate_per_repeat": [
+        13.97,
+        15.23,
+        14.29
+      ]
+    },
+    "light": {
+      "accuracy_mean": 64.1,
+      "accuracy_std": 1.2,
+      "error_rate_mean": 28.15,
+      "error_rate_std": 1.05,
+      "abstain_rate_mean": 7.74,
+      "abstain_rate_std": 0.48,
+      "accuracy_per_repeat": [
+        64.36,
+        65.15,
+        62.79
+      ],
+      "error_rate_per_repeat": [
+        27.47,
+        27.63,
+        29.36
+      ],
+      "abstain_rate_per_repeat": [
+        8.16,
+        7.22,
+        7.85
+      ]
+    }
+  },
+  "by_type": {
+    "Multi": {
+      "n": 66,
+      "mini": {
+        "accuracy_mean": 22.22,
+        "accuracy_std": 1.75,
+        "error_rate_mean": 51.52,
+        "error_rate_std": 1.52,
+        "abstain_rate_mean": 26.26,
+        "abstain_rate_std": 2.31,
+        "accuracy_per_repeat": [
+          21.21,
+          21.21,
+          24.24
+        ],
+        "error_rate_per_repeat": [
+          50.0,
+          53.03,
+          51.52
+        ],
+        "abstain_rate_per_repeat": [
+          28.79,
+          25.76,
+          24.24
+        ]
+      },
+      "naive": {
+        "accuracy_mean": 32.83,
+        "accuracy_std": 2.31,
+        "error_rate_mean": 53.03,
+        "error_rate_std": 1.52,
+        "abstain_rate_mean": 14.14,
+        "abstain_rate_std": 1.75,
+        "accuracy_per_repeat": [
+          33.33,
+          34.85,
+          30.3
+        ],
+        "error_rate_per_repeat": [
+          51.52,
+          53.03,
+          54.55
+        ],
+        "abstain_rate_per_repeat": [
+          15.15,
+          12.12,
+          15.15
+        ]
+      },
+      "light": {
+        "accuracy_mean": 61.11,
+        "accuracy_std": 3.15,
+        "error_rate_mean": 35.35,
+        "error_rate_std": 3.81,
+        "abstain_rate_mean": 3.54,
+        "abstain_rate_std": 0.87,
+        "accuracy_per_repeat": [
+          57.58,
+          63.64,
+          62.12
+        ],
+        "error_rate_per_repeat": [
+          39.39,
+          31.82,
+          34.85
+        ],
+        "abstain_rate_per_repeat": [
+          3.03,
+          4.55,
+          3.03
+        ]
+      }
+    },
+    "Null": {
+      "n": 65,
+      "mini": {
+        "accuracy_mean": 92.31,
+        "accuracy_std": 0.0,
+        "error_rate_mean": 5.64,
+        "error_rate_std": 0.89,
+        "abstain_rate_mean": 2.05,
+        "abstain_rate_std": 0.89,
+        "accuracy_per_repeat": [
+          92.31,
+          92.31,
+          92.31
+        ],
+        "error_rate_per_repeat": [
+          6.15,
+          6.15,
+          4.62
+        ],
+        "abstain_rate_per_repeat": [
+          1.54,
+          1.54,
+          3.08
+        ]
+      },
+      "naive": {
+        "accuracy_mean": 77.95,
+        "accuracy_std": 1.78,
+        "error_rate_mean": 20.0,
+        "error_rate_std": 1.54,
+        "abstain_rate_mean": 2.05,
+        "abstain_rate_std": 0.89,
+        "accuracy_per_repeat": [
+          80.0,
+          76.92,
+          76.92
+        ],
+        "error_rate_per_repeat": [
+          18.46,
+          20.0,
+          21.54
+        ],
+        "abstain_rate_per_repeat": [
+          1.54,
+          3.08,
+          1.54
+        ]
+      },
+      "light": {
+        "accuracy_mean": 67.69,
+        "accuracy_std": 3.08,
+        "error_rate_mean": 29.74,
+        "error_rate_std": 2.35,
+        "abstain_rate_mean": 2.56,
+        "abstain_rate_std": 2.35,
+        "accuracy_per_repeat": [
+          67.69,
+          70.77,
+          64.62
+        ],
+        "error_rate_per_repeat": [
+          27.69,
+          29.23,
+          32.31
+        ],
+        "abstain_rate_per_repeat": [
+          4.62,
+          0.0,
+          3.08
+        ]
+      }
+    },
+    "Single": {
+      "n": 506,
+      "mini": {
+        "accuracy_mean": 45.13,
+        "accuracy_std": 0.46,
+        "error_rate_mean": 25.56,
+        "error_rate_std": 0.82,
+        "abstain_rate_mean": 29.31,
+        "abstain_rate_std": 0.82,
+        "accuracy_per_repeat": [
+          44.86,
+          45.65,
+          44.86
+        ],
+        "error_rate_per_repeat": [
+          26.48,
+          25.3,
+          24.9
+        ],
+        "abstain_rate_per_repeat": [
+          28.66,
+          29.05,
+          30.24
+        ]
+      },
+      "naive": {
+        "accuracy_mean": 60.01,
+        "accuracy_std": 0.5,
+        "error_rate_mean": 23.85,
+        "error_rate_std": 1.01,
+        "abstain_rate_mean": 16.14,
+        "abstain_rate_std": 0.93,
+        "accuracy_per_repeat": [
+          60.47,
+          60.08,
+          59.49
+        ],
+        "error_rate_per_repeat": [
+          24.11,
+          22.73,
+          24.7
+        ],
+        "abstain_rate_per_repeat": [
+          15.42,
+          17.19,
+          15.81
+        ]
+      },
+      "light": {
+        "accuracy_mean": 64.03,
+        "accuracy_std": 1.2,
+        "error_rate_mean": 27.01,
+        "error_rate_std": 1.19,
+        "abstain_rate_mean": 8.96,
+        "abstain_rate_std": 0.41,
+        "accuracy_per_repeat": [
+          64.82,
+          64.62,
+          62.65
+        ],
+        "error_rate_per_repeat": [
+          25.89,
+          26.88,
+          28.26
+        ],
+        "abstain_rate_per_repeat": [
+          9.29,
+          8.5,
+          9.09
+        ]
+      }
+    }
+  },
+  "run_name": "LiHuaWorld_qwen35flash",
+  "judge_model": "qwen-plus",
+  "n_eligible": 637,
+  "seed": "minirag-judge"
+}

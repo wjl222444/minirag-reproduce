@@ -48,6 +48,7 @@ class OpenAICompatibleLLM:
         max_retries: int = 4,
         usage_path: str | os.PathLike | None = None,
         tag: str = "",
+        extra_body: dict[str, Any] | None = None,
     ) -> None:
         self.model = model or os.getenv("LLM_MODEL", DEFAULT_MODEL)
         self.base_url = (
@@ -80,6 +81,7 @@ class OpenAICompatibleLLM:
         )
         self.max_retries = max_retries
         self.tag = tag
+        self.extra_body = extra_body or {}
         self.usage_path = Path(usage_path) if usage_path else None
         if self.usage_path:
             self.usage_path.parent.mkdir(parents=True, exist_ok=True)
@@ -175,6 +177,8 @@ class OpenAICompatibleLLM:
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
         }
+        if self.extra_body:
+            request_kwargs["extra_body"] = self.extra_body
         started = time.perf_counter()
         response = await self._create(**request_kwargs)
         latency = time.perf_counter() - started

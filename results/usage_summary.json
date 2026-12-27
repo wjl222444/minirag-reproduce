@@ -1,0 +1,24 @@
+{
+  "index": {
+    "calls": 1032,
+    "prompt_tokens": 3162603,
+    "completion_tokens": 587975,
+    "total_tokens": 3750578,
+    "avg_latency_s": 6.38
+  },
+  "query_all_including_one_aborted_pilot": {
+    "calls": 3192,
+    "prompt_tokens": 11202015,
+    "completion_tokens": 475662,
+    "total_tokens": 11677677,
+    "avg_latency_s": 2.41
+  },
+  "judge_full": {
+    "calls": 1911,
+    "prompt_tokens": 1962972,
+    "completion_tokens": 40131,
+    "total_tokens": 2003103,
+    "avg_latency_s": 0.8
+  },
+  "index_storage_mb": 28.28
+}

@@ -15,6 +15,15 @@ repository does", and "what this reproduction does".
 - The GitHub README still shows an older table (e.g. 48.75 / 26.02 for
   Qwen2.5-3B); this study uses the ACL 2026 camera-ready table as primary
   target and treats README numbers as legacy.
+- **Model availability update (2026-12-27):** on the available Alibaba Cloud
+  Model Studio account, `qwen2.5-3b-instruct`, `qwen2.5-1.5b-instruct` and
+  `qwen2.5-0.5b-instruct` all returned HTTP 403 `Access denied` (the 3B model
+  also did not appear in the account's `/models` list). The exact 3B target is
+  therefore not reproducible on this account. We proceed with an explicitly
+  labeled adapted reproduction using **`qwen3.5-flash`** (35B MoE, 3B active;
+  hybrid thinking) with hidden thinking disabled. Its results are **not**
+  directly comparable to the paper's Qwen2.5-3B cell; the paper numbers serve
+  as context, and the main evidence will be within-run MiniRAG vs. baselines.
 
 ## 2. Dataset facts (computed locally)
 
@@ -50,13 +59,17 @@ not silently scored as wrong.
 
 ## 4. Implementation choices and deviations
 
-- **Generator:** Qwen2.5-3B-Instruct through an OpenAI-compatible API
-  (Alibaba Cloud DashScope / Model Studio). The paper ran the local Hugging
-  Face checkpoint on GPUs. Using the same named model via API is a serving
-  deviation, not a model-family change.
+- **Generator (actual run):** `qwen3.5-flash` through the Alibaba Cloud
+  DashScope OpenAI-compatible API, with `extra_body={"enable_thinking": false}`.
+  This is a model substitution: the paper's Qwen2.5-3B-Instruct was not
+  accessible. Qwen3.5-Flash is a 35B-total / 3B-active MoE, so its total
+  parameter count (and likely capability) differs from the paper's dense 3B
+  SLM. This is a central limitation of the adapted reproduction.
 - **Indexing LLM:** the upstream `reproduce/Step_0_index.py` defaults to
   `gpt_4o_mini_complete` even when QA is configured for a small local model.
   This project uses the same configured model for indexing and QA.
+- **Judge (actual run):** `qwen-plus`, with hidden thinking disabled. The paper
+  used GPT-4o. Keep this substitution visible in the results table.
 - **Embeddings:** local ONNX `Xenova/all-MiniLM-L6-v2` (384-d, CPU Runtime)
   instead of PyTorch/Sentence-Transformers. The paper's SLM setting uses
   `all-MiniLM-L6-v2`; the ONNX weights are the same model family. This is a
@@ -69,10 +82,23 @@ not silently scored as wrong.
 - **Working-directory bug:** MiniRAG opens `<working_dir>/minirag.log` before
   creating the directory; the runner creates it first.
 - **Query budget:** paper text says top-k retrieval is 5 documents; the
-  official code's `QueryParam.top_k` default is 60 and the official query
-  script uses the default. Initial reproduction uses the official defaults;
-  a top-k sensitivity run is planned as an ablation, not silently mixed into
-  the primary result.
+  official code's `QueryParam.top_k` default is 60. A 10-question pilot with
+  the default 60 took ~535 s and produced a mean `mini` latency of ~192 s per
+  question, dominated by very large contexts. The final evaluation therefore
+  uses `top_k=5` (the paper's stated setting) for all three modes. The
+  top_k=60 pilot is kept separately as a sensitivity/engineering observation.
+- **Top-k pilot finding:** on the same first 10 Multi questions, a single
+  Qwen-Plus judge pass gave MiniRAG accuracy **60% at top_k=60** vs **10% at
+  top_k=5** (top_k=60 vs top_k=5: Naive 40% vs 30%, Light 50% vs 50%). This
+  small pilot is not a full-dataset estimate, but it shows that the paper text
+  vs. official-default ambiguity is material. We report the full evaluation at
+  top_k=5 and flag top_k=60 as a required follow-up / ablation.
+- **Local CPU optimization:** `path2chunk` repeatedly re-splits the same long
+  entity descriptions and source-id strings. Caching
+  `split_string_by_multi_markers` results and replacing Counter addition with
+  in-place updates preserves the algorithm while reducing a profiled single
+  `mini` query from ~19.7 s to 6.3 s. This optimization is documented in
+  `REPORT.md`; it changes runtime, not retrieval formulas.
 
 ## 5. Planned experiment sequence
 
@@ -94,12 +120,27 @@ not silently scored as wrong.
 5. **Reporting:** README with paper-vs-ours table, error examples by question
    type, storage/time measurements, and a short resume bullet block.
 
-## 6. Current status (before real API key)
+## 6. Current status
 
-- Environment and offline checks are complete:
-  - Python 3.13 environment in `.venv`;
-  - ONNX MiniLM model downloaded and verified (384-d); 
-  - local init and embedding calls succeeded;
-  - a mock OpenAI-compatible server validated indexing, all three query modes
-    (`mini`, `naive`, `light`), and the judge/error-analysis scripts.
-- No real API request has been made yet; `.env` currently has an empty key.
+- Real API key validated; `qwen-plus` returned a normal completion.
+- Exact Qwen2.5 models returned 403; accessible models include `qwen-flash`,
+  `qwen3.5-flash` and `qwen-plus`.
+- First real smoke run with thinking enabled was slow (3 chunks, 259 s, 26,439
+  completion tokens). With `enable_thinking=false`, the same 3 chunks took
+  11.2 s and 1,305 completion tokens.
+- Smoke retrieval validated all three modes on the 3-document index; a query
+  for a question whose evidence was not in those 3 documents correctly
+  produced an abstention.
+- Full LiHuaWorld indexing with `qwen3.5-flash` (thinking disabled,
+  `max_tokens=2048`) completed: 442 documents, 516 chunks, 2,433 graph nodes,
+  5,023 edges, 1,032 API calls, 3,750,578 tokens, 1,917 s indexing time;
+  storage 27.36 MB. Nine calls hit the 2,048-token cap (<1%).
+- Full query evaluation completed for 637/637 questions in all three modes with
+  `top_k=5`, concurrency 8. Results (3 judge repeats, Qwen-Plus):
+  MiniRAG 47.57 ± 0.31% accuracy / 26.22 ± 0.63% error; Naive 59.03 ± 0.72 /
+  26.48 ± 0.95; Light 64.10 ± 1.20 / 28.15 ± 1.05. Judge coverage 637/637.
+  `mini` single-query latency after the CPU optimization is about 6.3 s
+  (pre-optimization ~19.7 s); a top_k=60 single query after optimization took
+  about 27 s.
+- Storage after evaluation is ~28.3 MB. Detailed tables and error examples are
+  in `results/RESULTS.md` and `REPORT.md`.

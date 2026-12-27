@@ -7,7 +7,7 @@ import logging
 import os
 import re
 from dataclasses import dataclass
-from functools import wraps
+from functools import lru_cache, wraps
 from hashlib import md5
 from typing import Any, Union, List
 import xml.etree.ElementTree as ET
@@ -160,12 +160,23 @@ def pack_user_ass_to_openai_messages(*args: str):
     ]
 
 
+@lru_cache(maxsize=32768)
+def _split_string_by_multi_markers_cached(content: str, markers: tuple[str, ...]) -> tuple[str, ...]:
+    results = re.split("|".join(re.escape(marker) for marker in markers), content)
+    return tuple(r.strip() for r in results if r.strip())
+
+
 def split_string_by_multi_markers(content: str, markers: list[str]) -> list[str]:
-    """Split a string by multiple markers"""
+    """Split a string by multiple markers.
+
+    MiniRAG's path2chunk repeatedly splits the same long entity descriptions
+    and source-id strings across candidate reasoning paths. Caching the
+    split result is semantics-preserving and removes a large CPU bottleneck
+    observed with cProfile (82k split calls for a single query).
+    """
     if not markers:
         return [content]
-    results = re.split("|".join(re.escape(marker) for marker in markers), content)
-    return [r.strip() for r in results if r.strip()]
+    return list(_split_string_by_multi_markers_cached(content, tuple(markers)))
 
 
 # Refer the utils functions of the official GraphRAG implementation:

@@ -33,5 +33,6 @@ run_logs/
 *.pid
 matplotlib-*/
 dataset/LiHua-World/data/LiHuaWorld/
+dataset/LiHua-World/data/LiHua-World/
 fastembed_cache/
 data-gym-cache/
