@@ -26,3 +26,12 @@ examples/output/
 *.ini
 build/
 minirag-venv/
+.venv*/
+models/
+outputs/
+run_logs/
+*.pid
+matplotlib-*/
+dataset/LiHua-World/data/LiHuaWorld/
+fastembed_cache/
+data-gym-cache/

@@ -17,7 +17,6 @@ import tiktoken
 from nltk.metrics import edit_distance
 from rouge import Rouge
 from nltk.translate.bleu_score import sentence_bleu
-from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from nltk.tokenize import word_tokenize
 from nltk.translate.bleu_score import SmoothingFunction
@@ -487,6 +486,10 @@ def calculate_similarity(sentences, target, method="levenshtein", n=1, k=1):
             similarities_with_index.append((i, rouge_score))
 
     elif method == "bert":
+        # Lazy import: sentence-transformers (and torch) are optional for the
+        # API-only / ONNX-embedding reproduction path.
+        from sentence_transformers import SentenceTransformer
+
         model = SentenceTransformer('all-MiniLM-L6-v2')
         embeddings = model.encode(sentences + [target])
         target_vec = embeddings[-1]
