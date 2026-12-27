@@ -1,5 +1,7 @@
 # MiniRAG Reproduction & Reproducibility Audit (ACL 2026)
 
+**Repository:** https://github.com/wjl222444/minirag-reproduce
+
 An independent, reproducible evaluation of [MiniRAG](https://github.com/HKUDS/MiniRAG) on LiHuaWorld, built as a fork of the upstream repository with an explicit protocol, three query modes, an LLM-judge harness, and error analysis.
 
 > **Scope note.** The paper's exact generator, `Qwen2.5-3B-Instruct`, returned HTTP 403 on the available Alibaba Cloud Model Studio account. This repository therefore contains an **adapted reproduction** using `Qwen3.5-Flash` (hidden thinking disabled) and a `Qwen-Plus` judge. It is not a strict replication of the paper's Qwen2.5-3B cell; all claims below refer to this adapted setup.

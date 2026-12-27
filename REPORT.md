@@ -237,6 +237,8 @@ records the protocol decisions and deviations.
 
 ## 8. Resume bullets
 
+**Code and measured results:** https://github.com/wjl222444/minirag-reproduce
+
 **中文版**
 
 - **MiniRAG（ACL 2026）适配复现与评测｜独立项目｜2026.12**
